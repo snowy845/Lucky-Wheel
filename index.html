@@ -20,10 +20,9 @@
         if(!response.ok)throw new Error(`HTTP ${response.status}`);
         let html=await response.text();
         const styles=`
-          /* Das Rad und seine Fläche erhalten exakt dieselbe quadratische Box. */
           .wheel-stage{display:grid!important;grid-template-columns:minmax(0,1fr)!important;justify-items:center!important;width:min(100%,550px)!important;}
           .wheel-rim{box-sizing:border-box!important;display:block!important;position:relative!important;width:min(100%,550px)!important;height:auto!important;aspect-ratio:1/1!important;border-radius:50%!important;}
-          .wheel-face,#wheel{box-sizing:border-box!important;display:block!important;position:absolute!important;inset:18px!important;width:auto!important;height:auto!important;aspect-ratio:1/1!important;border-radius:50%!important;overflow:hidden!important;}
+          .wheel-face,#wheel{box-sizing:border-box!important;display:block!important;position:absolute!important;inset:18px!important;width:auto!important;height:auto!important;aspect-ratio:1/1!important;border-radius:50%!important;}
           .wheel-face{outline:2px solid #ffffffa8;outline-offset:-9px;}
           .wheel-lights{border-style:dotted;border-width:7px;}
           .wheel-stage[data-special="lightning"] .wheel-rim{animation:specialGlowGold 1s ease-in-out infinite alternate;}
@@ -39,12 +38,14 @@
         `;
         html=html.replace('</style>',`${styles}</style>`);
         html=html.replace('REBIRTH_COST=100000','REBIRTH_COST=25000');
-        html=html.replace('state.upgrades.click*.25','state.upgrades.click*.5');
-        html=html.replace(/(id:'click'[^}]*?currency:)\s*'gems'/,"$1'coins'");
-        html=html.replace("spinning=true;const rare=rareRoll(),index=weightedSegment()", "spinning=true;const rare=rareRoll();$('wheel').closest('.wheel-stage').dataset.special=rare||'';const index=weightedSegment()");
+        html=html.replace('state.upgrades.click*.25','state.upgrades.click*.75');
+        html=html.replace(/(\{id:'click'[^}]*?currency:)\s*'gems'(,base:)\s*\d+(,max:)\s*\d+/,(_,start,base,max)=>`${start}'coins'${base}100${max}25`);
+        html=html.replace('Sammelt automatisch Coins, während du spielst.','Dreht das Glücksrad automatisch mit 1 Sekunde Cooldown.');
+        html=html.replace('function autoClicker(){clearInterval(autoTimer);if(!state.upgrades.auto)return;autoTimer=setInterval(()=>{state.coins+=Math.max(1,Math.floor(50*coinMulti()));save();render()},5000)}',"function autoClicker(){clearInterval(autoTimer);if(!state.upgrades.auto)return;autoTimer=setInterval(()=>{if(!$('rareBanner').classList.contains('hidden')){$('rareBanner').classList.add('hidden');return}if(!spinning)spin()},1000)}");
+        html=html.replace('spinning=true;const rare=rareRoll(),index=weightedSegment(),lock=++spinLock,current=',"spinning=true;const rare=rareRoll();$('wheel').closest('.wheel-stage').dataset.special=rare||'';const index=weightedSegment(),lock=++spinLock,current=");
         html=html.replace("$('rareClose').addEventListener('click',()=>$('rareBanner').classList.add('hidden'));", "$('rareClose').addEventListener('click',()=>{$('rareBanner').classList.add('hidden');$('wheel').closest('.wheel-stage').dataset.special=''});");
-        html=html.replace('URL.revokeObjectURL(url);toast(\'Spielstand exportiert.\')', 'setTimeout(()=>URL.revokeObjectURL(url),1000);toast(\'Spielstand exportiert.\')');
-        if(!html.includes('specialGlowPurple')||!html.includes("dataset.special=rare||''")||!/id:'click'[^}]*?currency:'coins'/.test(html))throw new Error('Die erwarteten Anpassungspunkte wurden nicht gefunden.');
+        html=html.replace("URL.revokeObjectURL(url);toast('Spielstand exportiert.')", "setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Spielstand exportiert.')");
+        if(!html.includes('specialGlowPurple')||!html.includes("state.upgrades.click*.75")||!html.includes("'coins'${base}100${max}25")||!html.includes('Cooldown.'))throw new Error('Die erwarteten Anpassungspunkte wurden nicht gefunden.');
         document.open();document.write(html);document.close();
       }catch(error){
         const box=document.getElementById('load-error');
