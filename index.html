@@ -2,57 +2,61 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f6f7fb">
-  <title>Lucky Pop wird geladen …</title>
-  <style>
-    body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#f4f7fb;color:#17243b;font:600 16px system-ui,sans-serif;text-align:center}
-    #load-error{max-width:560px;padding:24px;border:1px solid #dce5ef;border-radius:20px;background:#fff;box-shadow:0 16px 42px #20334a16}
-  </style>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Lucky Pop wird geladen…</title>
+  <style>body{margin:0;min-height:100vh;display:grid;place-items:center;font:600 16px system-ui,sans-serif}</style>
 </head>
 <body>
-  <div id="load-error">Lucky Pop wird geladen …</div>
-  <script>
-    (async()=>{
-      const source='https://raw.githubusercontent.com/snowy845/Lucky-Wheel/89a4c90bbc6b9fa5f72d2a6c6c62fe3e8b03a1de/index.html';
-      try{
-        const response=await fetch(source,{cache:'no-store'});
-        if(!response.ok)throw new Error(`HTTP ${response.status}`);
-        let html=await response.text();
-        const styles=`
-          .wheel-stage{display:grid!important;grid-template-columns:minmax(0,1fr)!important;justify-items:center!important;width:min(100%,550px)!important;}
-          .wheel-rim{box-sizing:border-box!important;display:block!important;position:relative!important;width:min(100%,550px)!important;height:auto!important;aspect-ratio:1/1!important;border-radius:50%!important;}
-          .wheel-face,#wheel{box-sizing:border-box!important;display:block!important;position:absolute!important;inset:18px!important;width:auto!important;height:auto!important;aspect-ratio:1/1!important;border-radius:50%!important;}
-          .wheel-face{outline:2px solid #ffffffa8;outline-offset:-9px;}
-          .wheel-lights{border-style:dotted;border-width:7px;}
-          .wheel-stage[data-special="lightning"] .wheel-rim{animation:specialGlowGold 1s ease-in-out infinite alternate;}
-          .wheel-stage[data-special="water"] .wheel-rim{animation:specialGlowBlue 1s ease-in-out infinite alternate;}
-          .wheel-stage[data-special="supernova"] .wheel-rim{animation:specialGlowPink 1s ease-in-out infinite alternate;}
-          .wheel-stage[data-special="galaxy"] .wheel-rim{animation:specialGlowPurple .75s ease-in-out infinite alternate;}
-          @keyframes specialGlowGold{to{box-shadow:0 0 0 6px #fff1a8,0 0 20px 10px #ffe45d,0 0 58px 18px #ffae00,0 10px 0 #c6771c;filter:brightness(1.12)}}
-          @keyframes specialGlowBlue{to{box-shadow:0 0 0 6px #b8f2ff,0 0 22px 10px #56dcff,0 0 60px 18px #168cff,0 10px 0 #477cca;filter:brightness(1.14)}}
-          @keyframes specialGlowPink{to{box-shadow:0 0 0 6px #ffd5f5,0 0 22px 10px #ff75dd,0 0 60px 18px #bd35e8,0 10px 0 #8e3b9f;filter:brightness(1.15)}}
-          @keyframes specialGlowPurple{to{box-shadow:0 0 0 7px #e4d3ff,0 0 26px 12px #bd9cff,0 0 70px 20px #7731ff,0 10px 0 #6533aa;filter:brightness(1.2)}}
-          @media(max-width:620px){.wheel-rim{width:min(100%,450px)!important;}}
-          @media(prefers-reduced-motion:reduce){.wheel-stage[data-special] .wheel-rim{animation:none;filter:brightness(1.12)}}
-        `;
-        html=html.replace('</style>',`${styles}</style>`);
-        html=html.replace('REBIRTH_COST=100000','REBIRTH_COST=25000');
-        html=html.replace('state.upgrades.click*.25','state.upgrades.click*.75');
-        html=html.replace(/(\{id:'click'[^}]*?currency:)\s*'gems'(,base:)\s*\d+(,max:)\s*\d+/,(_,start,base,max)=>`${start}'coins'${base}100${max}25`);
-        html=html.replace('Sammelt automatisch Coins, während du spielst.','Dreht das Glücksrad automatisch mit 1 Sekunde Cooldown.');
-        html=html.replace('function autoClicker(){clearInterval(autoTimer);if(!state.upgrades.auto)return;autoTimer=setInterval(()=>{state.coins+=Math.max(1,Math.floor(50*coinMulti()));save();render()},5000)}',"function autoClicker(){clearInterval(autoTimer);if(!state.upgrades.auto)return;autoTimer=setInterval(()=>{if(!$('rareBanner').classList.contains('hidden')){$('rareBanner').classList.add('hidden');return}if(!spinning)spin()},1000)}");
-        html=html.replace('spinning=true;const rare=rareRoll(),index=weightedSegment(),lock=++spinLock,current=',"spinning=true;const rare=rareRoll();$('wheel').closest('.wheel-stage').dataset.special=rare||'';const index=weightedSegment(),lock=++spinLock,current=");
-        html=html.replace("$('rareClose').addEventListener('click',()=>$('rareBanner').classList.add('hidden'));", "$('rareClose').addEventListener('click',()=>{$('rareBanner').classList.add('hidden');$('wheel').closest('.wheel-stage').dataset.special=''});");
-        html=html.replace("URL.revokeObjectURL(url);toast('Spielstand exportiert.')", "setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Spielstand exportiert.')");
-        if(!html.includes('specialGlowPurple')||!html.includes("state.upgrades.click*.75")||!html.includes("'coins'${base}100${max}25")||!html.includes('Cooldown.'))throw new Error('Die erwarteten Anpassungspunkte wurden nicht gefunden.');
-        document.open();document.write(html);document.close();
-      }catch(error){
-        const box=document.getElementById('load-error');
-        box.innerHTML='<h1>Lucky Pop konnte nicht geladen werden</h1><p>Bitte prüfe deine Internetverbindung und lade die Seite erneut. Der Spielstand bleibt lokal in deinem Browser gespeichert.</p>';
-        console.error('Lucky Pop load error:',error);
-      }
-    })();
-  </script>
+<p id="status">Lucky Pop wird geladen…</p>
+<script>
+(async()=>{
+  try{
+    const source='https://raw.githubusercontent.com/snowy845/Lucky-Wheel/89a4c90bbc6b9fa5f72d2a6c6c62fe3e8b03a1de/index.html';
+    const response=await fetch(source,{cache:'no-store'});
+    if(!response.ok)throw new Error('HTTP '+response.status);
+    let html=await response.text();
+
+    html=html.replace('REBIRTH_COST=100000','REBIRTH_COST=25000');
+    html=html.replace('state.upgrades.click*.25','state.upgrades.click*.75');
+
+    html=html.replace(/(\{id:'click'[^}]*?currency:)\s*'gems'([^}]*?max:)\s*\d+/,
+      (_m,a,b)=>a+"'coins'"+b+'25');
+    html=html.replace(/(\{id:'click'[^}]*?base:)\s*\d+/,
+      (_m,a)=>a+'100');
+    html=html.replace(/(\{id:'auto'[^}]*?text:)\s*'[^']*'/,
+      (_m,a)=>a+"'Dreht das Glücksrad automatisch mit 1 Sekunde Cooldown.'");
+
+    html=html.replace(
+      'function autoClicker(){clearInterval(autoTimer);if(!state.upgrades.auto)return;autoTimer=setInterval(()=>{state.coins+=Math.max(1,Math.floor(50*coinMulti()));save();render()},5000)}',
+      "function autoClicker(){clearInterval(autoTimer);if(!state.upgrades.auto)return;autoTimer=setInterval(()=>{if(!$('rareBanner').classList.contains('hidden')){$('rareBanner').classList.add('hidden');return}if(!spinning)spin()},1000)}"
+    );
+
+    html=html.replace(
+      'spinning=true;const rare=rareRoll(),index=weightedSegment(),lock=++spinLock,current=',
+      "spinning=true;const rare=rareRoll();$('wheel').closest('.wheel-stage').dataset.special=rare||'';const index=weightedSegment(),lock=++spinLock,current="
+    );
+
+    html=html.replace('</head>',`<style>
+      .wheel-stage{display:grid!important;grid-template-columns:minmax(0,1fr)!important;justify-items:center!important;width:min(100%,550px)!important}
+      .wheel-rim{box-sizing:border-box!important;display:block!important;position:relative!important;width:min(100%,550px)!important;height:auto!important;aspect-ratio:1/1!important;border-radius:50%!important}
+      .wheel-face,#wheel{box-sizing:border-box!important;display:block!important;position:absolute!important;inset:18px!important;width:auto!important;height:auto!important;aspect-ratio:1/1!important;border-radius:50%!important}
+      .wheel-stage[data-special="lightning"] .wheel-rim{animation:specialGold 1s ease-in-out infinite alternate}
+      .wheel-stage[data-special="water"] .wheel-rim{animation:specialBlue 1s ease-in-out infinite alternate}
+      .wheel-stage[data-special="supernova"] .wheel-rim{animation:specialPink 1s ease-in-out infinite alternate}
+      .wheel-stage[data-special="galaxy"] .wheel-rim{animation:specialPurple .75s ease-in-out infinite alternate}
+      @keyframes specialGold{to{box-shadow:0 0 0 6px #fff1a8,0 0 20px 10px #ffe45d,0 0 58px 18px #ffae00,0 10px 0 #c6771c;filter:brightness(1.12)}}
+      @keyframes specialBlue{to{box-shadow:0 0 0 6px #b8f2ff,0 0 22px 10px #56dcff,0 0 60px 18px #168cff,0 10px 0 #477cca;filter:brightness(1.14)}}
+      @keyframes specialPink{to{box-shadow:0 0 0 6px #ffd5f5,0 0 22px 10px #ff75dd,0 0 60px 18px #bd35e8,0 10px 0 #8e3b9f;filter:brightness(1.15)}}
+      @keyframes specialPurple{to{box-shadow:0 0 0 7px #e4d3ff,0 0 26px 12px #bd9cff,0 0 70px 20px #7731ff,0 10px 0 #6533aa;filter:brightness(1.2)}}
+    </style></head>`);
+
+    document.open();
+    document.write(html);
+    document.close();
+  }catch(error){
+    document.getElementById('status').textContent='Lucky Pop konnte nicht geladen werden: '+error.message;
+  }
+})();
+</script>
 </body>
 </html>
