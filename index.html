@@ -20,11 +20,12 @@
         if(!response.ok)throw new Error(`HTTP ${response.status}`);
         let html=await response.text();
         const styles=`
-          /* Das Rad bleibt auf allen Bildschirmgrößen exakt kreisrund. */
-          .wheel-stage{width:min(100%,550px);}
-          .wheel-rim,.wheel-face{aspect-ratio:1;border-radius:50%;}
-          .wheel-rim{padding:clamp(12px,3vw,18px);box-shadow:0 0 0 5px #fff3a7,0 10px 0 #c6771c,0 17px 30px #803f2540, inset 0 0 0 2px #fff9;}
-          .wheel-face{outline:2px solid #ffffffa8;outline-offset:-9px;}
+          /* Das Rad bekommt feste quadratische Maße und bleibt dadurch rund. */
+          .wheel-stage{width:min(100%,550px);aspect-ratio:1/1;}
+          .wheel-rim,.wheel-face,#wheel{box-sizing:border-box;aspect-ratio:1/1;border-radius:50%;}
+          .wheel-rim{width:100%;height:auto;padding:clamp(12px,3vw,18px);box-shadow:0 0 0 5px #fff3a7,0 10px 0 #c6771c,0 17px 30px #803f2540,inset 0 0 0 2px #fff9;}
+          .wheel-face,#wheel{width:100%;height:100%;}
+          .wheel-face{outline:2px solid #ffffffa8;outline-offset:-9px;overflow:hidden;}
           .wheel-lights{border-style:dotted;border-width:7px;}
           .wheel-stage[data-special="lightning"] .wheel-rim{animation:specialGlowGold 1s ease-in-out infinite alternate;}
           .wheel-stage[data-special="water"] .wheel-rim{animation:specialGlowBlue 1s ease-in-out infinite alternate;}
@@ -37,10 +38,13 @@
           @media(prefers-reduced-motion:reduce){.wheel-stage[data-special] .wheel-rim{animation:none;filter:brightness(1.12)}}
         `;
         html=html.replace('</style>',`${styles}</style>`);
+        html=html.replace('REBIRTH_COST=100000','REBIRTH_COST=25000');
+        html=html.replace('state.upgrades.click*.25','state.upgrades.click*.5');
+        html=html.replace(/\{[^{}]*id:'click'[^{}]*\}/g,item=>item.replace(/base:(\d+)/,(_,value)=>`base:${Math.max(1,Math.floor(Number(value)*0.6))}`));
         html=html.replace("spinning=true;const rare=rareRoll(),index=weightedSegment()", "spinning=true;const rare=rareRoll();$('wheel').closest('.wheel-stage').dataset.special=rare||'';const index=weightedSegment()");
-        html=html.replace("$('rareClose').addEventListener('click',()=>$('rareBanner').classList.add('hidden'));", "$('rareClose').addEventListener('click',()=>{$('rareBanner').classList.add('hidden');delete $('wheel').closest('.wheel-stage').dataset.special});");
+        html=html.replace("$('rareClose').addEventListener('click',()=>$('rareBanner').classList.add('hidden'));", "$('rareClose').addEventListener('click',()=>{$('rareBanner').classList.add('hidden');$('wheel').closest('.wheel-stage').dataset.special=''});");
         html=html.replace('URL.revokeObjectURL(url);toast(\'Spielstand exportiert.\')', 'setTimeout(()=>URL.revokeObjectURL(url),1000);toast(\'Spielstand exportiert.\')');
-        if(!html.includes('specialGlowPurple')||!html.includes("dataset.special=rare||''"))throw new Error('Die erwarteten Anpassungspunkte wurden nicht gefunden.');
+        if(!html.includes('REBIRTH_COST=25000')||!html.includes('state.upgrades.click*.5')||!html.includes('specialGlowPurple')||!html.includes("dataset.special=rare||''"))throw new Error('Die erwarteten Anpassungspunkte wurden nicht gefunden.');
         document.open();document.write(html);document.close();
       }catch(error){
         const box=document.getElementById('load-error');
