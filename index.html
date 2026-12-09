@@ -4,38 +4,38 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Lucky Pop wird geladen…</title>
-  <style>body{margin:0;min-height:100vh;display:grid;place-items:center;font:600 16px system-ui,sans-serif}</style>
+  <style>body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;font:600 16px system-ui,sans-serif;background:#f4f7fb;color:#17243b;text-align:center}#status{max-width:680px;padding:24px;background:#fff;border:1px solid #dce5ef;border-radius:20px;box-shadow:0 16px 42px #20334a16}</style>
 </head>
 <body>
 <p id="status">Lucky Pop wird geladen…</p>
 <script>
 (async()=>{
   try{
-    const source='https://raw.githubusercontent.com/snowy845/Lucky-Wheel/89a4c90bbc6b9fa5f72d2a6c6c62fe3e8b03a1de/index.html';
-    const response=await fetch(source,{cache:'no-store'});
-    if(!response.ok)throw new Error('HTTP '+response.status);
-    let html=await response.text();
+    // Use GitHub's CORS-enabled API rather than raw.githubusercontent.com.
+    const source='https://api.github.com/repos/snowy845/Lucky-Wheel/contents/index.html?ref=89a4c90bbc6b9fa5f72d2a6c6c62fe3e8b03a1de';
+    const response=await fetch(source,{headers:{Accept:'application/vnd.github+json'}});
+    if(!response.ok)throw new Error(`GitHub API antwortet mit HTTP ${response.status}`);
+    const file=await response.json();
+    if(!file.content||file.encoding!=='base64')throw new Error('Der Spielcode wurde nicht in einem lesbaren Format geliefert.');
+    const bytes=Uint8Array.from(atob(file.content.replace(/\s/g,'')),c=>c.charCodeAt(0));
+    let html=new TextDecoder('utf-8').decode(bytes);
 
     html=html.replace('REBIRTH_COST=100000','REBIRTH_COST=25000');
     html=html.replace('state.upgrades.click*.25','state.upgrades.click*.75');
-
     html=html.replace(/(\{id:'click'[^}]*?currency:)\s*'gems'([^}]*?max:)\s*\d+/,
       (_m,a,b)=>a+"'coins'"+b+'25');
     html=html.replace(/(\{id:'click'[^}]*?base:)\s*\d+/,
       (_m,a)=>a+'100');
     html=html.replace(/(\{id:'auto'[^}]*?text:)\s*'[^']*'/,
       (_m,a)=>a+"'Dreht das Glücksrad automatisch mit 1 Sekunde Cooldown.'");
-
     html=html.replace(
       'function autoClicker(){clearInterval(autoTimer);if(!state.upgrades.auto)return;autoTimer=setInterval(()=>{state.coins+=Math.max(1,Math.floor(50*coinMulti()));save();render()},5000)}',
       "function autoClicker(){clearInterval(autoTimer);if(!state.upgrades.auto)return;autoTimer=setInterval(()=>{if(!$('rareBanner').classList.contains('hidden')){$('rareBanner').classList.add('hidden');return}if(!spinning)spin()},1000)}"
     );
-
     html=html.replace(
       'spinning=true;const rare=rareRoll(),index=weightedSegment(),lock=++spinLock,current=',
       "spinning=true;const rare=rareRoll();$('wheel').closest('.wheel-stage').dataset.special=rare||'';const index=weightedSegment(),lock=++spinLock,current="
     );
-
     html=html.replace('</head>',`<style>
       .wheel-stage{display:grid!important;grid-template-columns:minmax(0,1fr)!important;justify-items:center!important;width:min(100%,550px)!important}
       .wheel-rim{box-sizing:border-box!important;display:block!important;position:relative!important;width:min(100%,550px)!important;height:auto!important;aspect-ratio:1/1!important;border-radius:50%!important}
@@ -49,12 +49,11 @@
       @keyframes specialPink{to{box-shadow:0 0 0 6px #ffd5f5,0 0 22px 10px #ff75dd,0 0 60px 18px #bd35e8,0 10px 0 #8e3b9f;filter:brightness(1.15)}}
       @keyframes specialPurple{to{box-shadow:0 0 0 7px #e4d3ff,0 0 26px 12px #bd9cff,0 0 70px 20px #7731ff,0 10px 0 #6533aa;filter:brightness(1.2)}}
     </style></head>`);
-
-    document.open();
-    document.write(html);
-    document.close();
+    if(!html.includes('specialPurple')||!html.includes('state.upgrades.click*.75'))throw new Error('Der geladene Spielcode ist unvollständig.');
+    document.open();document.write(html);document.close();
   }catch(error){
-    document.getElementById('status').textContent='Lucky Pop konnte nicht geladen werden: '+error.message;
+    document.getElementById('status').textContent='Lucky Pop konnte nicht geladen werden: '+error.message+' Bitte lade die Seite später erneut.';
+    console.error('Lucky Pop loader error:',error);
   }
 })();
 </script>
